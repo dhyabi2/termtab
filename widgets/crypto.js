@@ -3,9 +3,12 @@ import { uiLanguage } from "../lib/i18n.js";
 import { getJson, isObj, isNum, bad, nf, noData } from "./net.js";
 
 const API = "https://api.coingecko.com/api/v3/simple/price";
-const TICKER = { bitcoin: "BTC", ethereum: "ETH", solana: "SOL", dogecoin: "DOGE", ripple: "XRP", cardano: "ADA", litecoin: "LTC", tether: "USDT" };
+const TICKER = { bitcoin: "BTC", ethereum: "ETH", solana: "SOL", dogecoin: "DOGE", ripple: "XRP", cardano: "ADA", litecoin: "LTC", tether: "USDT", nano: "XNO" };
 const ids = (s) => (Array.isArray(s.coins) ? s.coins : []).map((c) => String(c).trim().toLowerCase()).filter((c) => /^[a-z0-9-]+$/.test(c));
 const vsOf = (s) => (/^[a-z]{3,5}$/i.test(s.vs ?? "") ? s.vs.toLowerCase() : "usd");
+
+/** Pure: the ticker shown for a CoinGecko id ("bitcoin" -> "BTC"; ids not in the table are upper-cased). */
+export const tickerOf = (id) => TICKER[id] ?? id.toUpperCase();
 
 export function buildUrl(s) {
   return `${API}?ids=${ids(s).join(",")}&vs_currencies=${vsOf(s)}&include_24hr_change=true`;
@@ -56,7 +59,7 @@ export default {
     const order = ids(ctx.settings);
     const coins = [...d.coins].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
     el.append(h("ul", {}, ...coins.map((c) => h("li", { class: "row" },
-      h("span", { class: "y" }, TICKER[c.id] ?? c.id.toUpperCase()),
+      h("span", { class: "y" }, tickerOf(c.id)),
       c.unknown
         ? h("span", { class: "dim" }, t("cryptoUnknown"))
         : h("span", { class: "num" }, formatPrice(c.price, d.vs, lang), " ",
