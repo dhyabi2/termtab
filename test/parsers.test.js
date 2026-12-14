@@ -68,6 +68,21 @@ test("rates url and display text", () => {
   assert.equal(rateText({ code: "JPY", per: 100, value: 903.15 }, "KRW", "en"), "100 JPY = 903 KRW");
 });
 
+test("rates below one keep up to four significant digits", () => {
+  const d = rates.parse([
+    { amount: 1, base: "KRW", date: "2026-12-12", rates: { USD: 0.00067953 } },
+    { amount: 1, base: "IDR", date: "2026-12-12", rates: { USD: 0.000060123 } },
+  ]);
+  // parse() used to round to six decimals, which turned 0.000060123 into 0.00006
+  assert.ok(Math.abs(d.rows[1].value - 0.000060123) < 1e-10);
+  assert.ok(Math.abs(d.rows[0].value - 0.00067953) < 1e-10);
+  assert.equal(rateText({ code: "IDR", per: 1, value: 0.000060123 }, "USD", "en"), "1 IDR = 0.00006012 USD");
+  assert.equal(rateText({ code: "KRW", per: 1, value: 0.00067953 }, "USD", "en"), "1 KRW = 0.0006795 USD");
+  assert.deepEqual(d.rows.map((r) => rateText(r, d.base, "en")), ["1 KRW = 0.0006795 USD", "1 IDR = 0.00006012 USD"]);
+  assert.equal(rateText({ code: "EUR", per: 1, value: 1.0512 }, "USD", "en"), "1 EUR = 1.05 USD");
+  assert.equal(rateText({ code: "USD", per: 1, value: 0.9512 }, "EUR", "en"), "1 USD = 0.9512 EUR");
+});
+
 test("crypto prices keep up to four significant digits below one", () => {
   assert.equal(formatPrice(0.00001234, "usd", "en"), "$0.00001234");
   assert.equal(formatPrice(0.000012346, "usd", "en"), "$0.00001235");
