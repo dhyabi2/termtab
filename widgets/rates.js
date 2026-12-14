@@ -7,7 +7,8 @@ import { CURRENCIES } from "./currencies.js";
 const API = "https://api.frankfurter.dev/v1/latest";
 const code = (c) => String(c).trim().toUpperCase();
 const isCode = (c) => /^[A-Z]{3}$/.test(c);
-const round = (n) => Math.round(n * 1e6) / 1e6;
+// Six significant digits, not six decimals: a rate like 0.000060123 (1 IDR in USD) keeps its digits.
+const round = (n) => Number(n.toPrecision(6));
 
 const targetsOf = (s) => {
   const base = code(s.base ?? "KRW");
@@ -31,11 +32,14 @@ export function validateRates(baseText, targetsText) {
   return { ok: true, base, targets };
 }
 
-/** Pure: "1 USD = 1,380 KRW" (JPY rows read per 100); a failed row reads "1 XAU = n/a". */
+/** Pure: "1 USD = 1,380 KRW" (JPY rows read per 100); rates below 1 keep up to four significant digits
+ *  ("1 IDR = 0.00006012 USD"); a failed row reads "1 XAU = n/a". */
 export function rateText(row, base, lang, t) {
   if (row.failed) return `${row.per} ${row.code} = ${t ? t("rateNA") : "n/a"}`;
-  const digits = row.value >= 100 ? 0 : row.value >= 1 ? 2 : 4;
-  return `${row.per} ${row.code} = ${nf(lang, { maximumFractionDigits: digits }).format(row.value)} ${base}`;
+  const opts = row.value < 1
+    ? { maximumSignificantDigits: 4 }
+    : { maximumFractionDigits: row.value >= 100 ? 0 : 2 };
+  return `${row.per} ${row.code} = ${nf(lang, opts).format(row.value)} ${base}`;
 }
 
 export default {
