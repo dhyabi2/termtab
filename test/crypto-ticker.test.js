@@ -9,3 +9,8 @@ test("crypto: CoinGecko ids show their ticker, not the upper-cased id", () => {
   assert.equal(tickerOf("nano"), "XNO");
   assert.equal(tickerOf("notacoin"), "NOTACOIN");
 });
+
+test("crypto: unknown multi-word CoinGecko ids are upper-cased as a whole", () => {
+  assert.equal(tickerOf("shiba-inu"), "SHIBA-INU");
+  assert.equal(tickerOf("tether"), "USDT");
+});
