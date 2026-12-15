@@ -49,6 +49,31 @@ test("tick resets doneToday on a new day", () => {
   assert.equal(f.state.doneToday, 1);
 });
 
+test("a focus session that ended on an earlier day does not count for today", () => {
+  // started 23:00, ended 23:25, but nothing ticked until the next morning (browser closed)
+  const run = T.start({ ...T.initial(t0), doneToday: 3 }, new Date(2026, 10, 27, 23, 0).getTime());
+  const r = T.tick(run, new Date(2026, 10, 28, 8, 0).getTime());
+  assert.equal(r.finished, true);
+  assert.equal(r.state.mode, "break");
+  assert.equal(r.state.day, "2026-11-28");
+  assert.equal(r.state.doneToday, 0);
+  // finishing late on the same day still counts
+  const late = T.tick(run, new Date(2026, 10, 27, 23, 59).getTime());
+  assert.equal(late.state.doneToday, 4);
+});
+
+test("a focus session ending exactly at midnight counts for the new day", () => {
+  // ends 00:00:00.000 on the 28th: that is the new day, so it counts there
+  const atMidnight = T.start({ ...T.initial(t0), doneToday: 3 }, new Date(2026, 10, 27, 23, 35, 0).getTime());
+  assert.equal(atMidnight.endsAt, new Date(2026, 10, 28, 0, 0, 0).getTime());
+  assert.equal(T.tick(atMidnight, new Date(2026, 10, 28, 8, 0).getTime()).state.doneToday, 1);
+  // ends 23:59:59 on the 27th, ticked after midnight: yesterday's session
+  const beforeMidnight = T.start({ ...T.initial(t0), doneToday: 3 }, new Date(2026, 10, 27, 23, 34, 59).getTime());
+  const r = T.tick(beforeMidnight, new Date(2026, 10, 28, 0, 0, 1).getTime());
+  assert.equal(r.finished, true);
+  assert.equal(r.state.doneToday, 0);
+});
+
 test("break finishing does not count a session", () => {
   let s = { ...T.initial(t0), mode: "break", remaining: T.BREAK_SEC };
   s = T.start(s, t0);
