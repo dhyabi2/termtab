@@ -251,6 +251,20 @@ test("rates: one failing currency renders n/a, the others still show; all failin
   assert.throws(() => rates.parse([{ failed: "XAU" }, { failed: "XAG" }]), Error);
 });
 
+test("rates: a currency stored twice is fetched and shown once", async () => {
+  const s = { base: "KRW", targets: ["USD", "usd", " JPY ", "JPY", "KRW"] };
+  assert.deepEqual(ratesUrl(s), ["USD", "JPY"].map((c) => `https://api.frankfurter.dev/v1/latest?from=${c}&to=KRW`));
+  const seen = [];
+  const impl = async (url) => {
+    const from = new URL(url).searchParams.get("from");
+    seen.push(from);
+    return okJson({ amount: 1, base: from, date: "2026-12-15", rates: { KRW: from === "JPY" ? 9.4 : 1470 } });
+  };
+  const d = rates.parse(await withFetch(impl, () => rates.fetch(s)));
+  assert.deepEqual(seen, ["USD", "JPY"]);
+  assert.deepEqual(d.rows.map((r) => r.code), ["USD", "JPY"]);
+});
+
 test("rates settings: unsupported currencies are rejected, targets de-duplicated", () => {
   assert.ok(CURRENCIES.includes("KRW") && CURRENCIES.includes("USD") && CURRENCIES.length >= 25);
   assert.ok(!CURRENCIES.includes("XAU"));

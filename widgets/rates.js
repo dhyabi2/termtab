@@ -10,9 +10,11 @@ const isCode = (c) => /^[A-Z]{3}$/.test(c);
 // Six significant digits, not six decimals: a rate like 0.000060123 (1 IDR in USD) keeps its digits.
 const round = (n) => Number(n.toPrecision(6));
 
+// Stored targets can repeat a code ("usd" and "USD" from an older build or an imported backup): one row each.
 const targetsOf = (s) => {
   const base = code(s.base ?? "KRW");
-  return { base, targets: (Array.isArray(s.targets) ? s.targets : []).map(code).filter((c) => isCode(c) && c !== base) };
+  const targets = (Array.isArray(s.targets) ? s.targets : []).map(code).filter((c) => isCode(c) && c !== base);
+  return { base, targets: [...new Set(targets)] };
 };
 
 /** One URL per target currency. */
